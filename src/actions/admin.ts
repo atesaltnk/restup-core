@@ -91,15 +91,18 @@ const reportSchema = z.object({
 });
 
 const blogSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(4),
   excerpt: z.string().min(12),
   content: z.string().min(40),
   coverImage: z.string().url(),
   authorName: z.string().min(2),
   readTimeMinutes: z.coerce.number().int().min(1).max(60),
+  isPublished: z.coerce.boolean().default(true),
 });
 
 const announcementSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(4),
   body: z.string().min(12),
   tone: z.string().min(2),
@@ -108,9 +111,11 @@ const announcementSchema = z.object({
   startsAt: z.string().optional().or(z.literal("")),
   endsAt: z.string().optional().or(z.literal("")),
   isPinned: z.coerce.boolean().default(false),
+  isPublished: z.coerce.boolean().default(true),
 });
 
 const eventSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(4),
   excerpt: z.string().min(12),
   description: z.string().min(40),
@@ -120,6 +125,7 @@ const eventSchema = z.object({
   endsAt: z.string().optional().or(z.literal("")),
   capacity: z.coerce.number().int().min(1).optional(),
   ticketLabel: z.string().optional().or(z.literal("")),
+  isPublished: z.coerce.boolean().default(true),
 });
 
 const attendanceSchema = z.object({
@@ -624,25 +630,26 @@ export async function upsertDailyReportAction(formData: FormData) {
   revalidatePath("/admin/reports");
 }
 
-export async function createBlogPostAction(formData: FormData) {
+export async function upsertBlogPostAction(formData: FormData) {
   const session = await requireAdminSession();
   ensureDatabaseOrRedirect("/admin/content");
 
   const parsed = blogSchema.safeParse({
+    id: formData.get("id") || undefined,
     title: formData.get("title"),
     excerpt: formData.get("excerpt"),
     content: formData.get("content"),
     coverImage: formData.get("coverImage"),
     authorName: formData.get("authorName"),
     readTimeMinutes: formData.get("readTimeMinutes"),
+    isPublished: parseBoolean(formData.get("isPublished")),
   });
 
   if (!parsed.success) {
     redirect("/admin/content?error=invalid-blog-post");
   }
 
-  await getDb().insert(blogPosts).values({
-    restaurantId: session.restaurantId,
+  const baseValues = {
     title: parsed.data.title,
     slug: slugify(parsed.data.title),
     excerpt: parsed.data.excerpt,
@@ -650,14 +657,33 @@ export async function createBlogPostAction(formData: FormData) {
     coverImage: parsed.data.coverImage,
     authorName: parsed.data.authorName,
     readTimeMinutes: parsed.data.readTimeMinutes,
-    isPublished: true,
-    publishedAt: new Date(),
+    isPublished: parsed.data.isPublished,
     updatedAt: new Date(),
-  });
+  };
+
+  if (parsed.data.id) {
+    await getDb()
+      .update(blogPosts)
+      .set(baseValues)
+      .where(
+        and(
+          eq(blogPosts.id, parsed.data.id),
+          eq(blogPosts.restaurantId, session.restaurantId),
+        ),
+      );
+  } else {
+    await getDb().insert(blogPosts).values({
+      ...baseValues,
+      restaurantId: session.restaurantId,
+      publishedAt: parsed.data.isPublished ? new Date() : null,
+    });
+  }
 
   revalidatePath("/blog");
   revalidatePath("/admin/content");
 }
+
+export const createBlogPostAction = upsertBlogPostAction;
 
 export async function deleteBlogPostAction(formData: FormData) {
   const session = await requireAdminSession();
@@ -673,11 +699,12 @@ export async function deleteBlogPostAction(formData: FormData) {
   revalidatePath("/admin/content");
 }
 
-export async function createAnnouncementAction(formData: FormData) {
+export async function upsertAnnouncementAction(formData: FormData) {
   const session = await requireAdminSession();
   ensureDatabaseOrRedirect("/admin/content");
 
   const parsed = announcementSchema.safeParse({
+    id: formData.get("id") || undefined,
     title: formData.get("title"),
     body: formData.get("body"),
     tone: formData.get("tone"),
@@ -686,14 +713,14 @@ export async function createAnnouncementAction(formData: FormData) {
     startsAt: formData.get("startsAt"),
     endsAt: formData.get("endsAt"),
     isPinned: parseBoolean(formData.get("isPinned")),
+    isPublished: parseBoolean(formData.get("isPublished")),
   });
 
   if (!parsed.success) {
     redirect("/admin/content?error=invalid-announcement");
   }
 
-  await getDb().insert(announcements).values({
-    restaurantId: session.restaurantId,
+  const values = {
     title: parsed.data.title,
     body: parsed.data.body,
     tone: parsed.data.tone,
@@ -702,14 +729,33 @@ export async function createAnnouncementAction(formData: FormData) {
     startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
     endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
     isPinned: parsed.data.isPinned,
-    isPublished: true,
+    isPublished: parsed.data.isPublished,
     updatedAt: new Date(),
-  });
+  };
+
+  if (parsed.data.id) {
+    await getDb()
+      .update(announcements)
+      .set(values)
+      .where(
+        and(
+          eq(announcements.id, parsed.data.id),
+          eq(announcements.restaurantId, session.restaurantId),
+        ),
+      );
+  } else {
+    await getDb().insert(announcements).values({
+      ...values,
+      restaurantId: session.restaurantId,
+    });
+  }
 
   revalidatePath("/");
   revalidatePath("/announcements");
   revalidatePath("/admin/content");
 }
+
+export const createAnnouncementAction = upsertAnnouncementAction;
 
 export async function deleteAnnouncementAction(formData: FormData) {
   const session = await requireAdminSession();
@@ -731,11 +777,12 @@ export async function deleteAnnouncementAction(formData: FormData) {
   revalidatePath("/admin/content");
 }
 
-export async function createEventAction(formData: FormData) {
+export async function upsertEventAction(formData: FormData) {
   const session = await requireAdminSession();
   ensureDatabaseOrRedirect("/admin/content");
 
   const parsed = eventSchema.safeParse({
+    id: formData.get("id") || undefined,
     title: formData.get("title"),
     excerpt: formData.get("excerpt"),
     description: formData.get("description"),
@@ -745,14 +792,14 @@ export async function createEventAction(formData: FormData) {
     endsAt: formData.get("endsAt"),
     capacity: formData.get("capacity") || undefined,
     ticketLabel: formData.get("ticketLabel"),
+    isPublished: parseBoolean(formData.get("isPublished")),
   });
 
   if (!parsed.success) {
     redirect("/admin/content?error=invalid-event");
   }
 
-  await getDb().insert(events).values({
-    restaurantId: session.restaurantId,
+  const values = {
     title: parsed.data.title,
     slug: slugify(parsed.data.title),
     excerpt: parsed.data.excerpt,
@@ -763,13 +810,32 @@ export async function createEventAction(formData: FormData) {
     endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
     capacity: parsed.data.capacity ?? null,
     ticketLabel: parsed.data.ticketLabel || null,
-    isPublished: true,
+    isPublished: parsed.data.isPublished,
     updatedAt: new Date(),
-  });
+  };
+
+  if (parsed.data.id) {
+    await getDb()
+      .update(events)
+      .set(values)
+      .where(
+        and(
+          eq(events.id, parsed.data.id),
+          eq(events.restaurantId, session.restaurantId),
+        ),
+      );
+  } else {
+    await getDb().insert(events).values({
+      ...values,
+      restaurantId: session.restaurantId,
+    });
+  }
 
   revalidatePath("/events");
   revalidatePath("/admin/content");
 }
+
+export const createEventAction = upsertEventAction;
 
 export async function deleteEventAction(formData: FormData) {
   const session = await requireAdminSession();

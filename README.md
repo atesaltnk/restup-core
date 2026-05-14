@@ -21,17 +21,17 @@ It includes:
 
 ## Product Structure
 
-- Public tenant website routes are served through `src/proxy.ts`
+- Public tenant website routes are served through `src/proxy.ts` (the Next.js 16 successor to `middleware.ts`)
 - The visible public URLs stay clean (`/`, `/menu`, `/events`, etc.)
-- Those requests are rewritten to the internal tenant route tree exposed at `/_sites/[slug]`
-- The filesystem folder is `src/app/%5Fsites/[slug]` because Next.js treats `app/_sites` as a private, non-routable folder
-- Admin routes live under `/admin`
+- Those requests are rewritten internally to `/sites/[slug]/...`
+- Tenant slug resolution: subdomain (e.g. `client-a.yourdomain.com`, when `TENANT_BASE_DOMAIN` is set) with a safe fallback to `DEFAULT_RESTAURANT_SLUG`
+- Admin routes live under `/admin` and require a JWT session cookie
 - Protected admin pages live in `src/app/admin/(panel)`
 
 ## Included Modules
 
-- Public pages: Home, Menu, About, Reservation, Order Online, Blog, Announcements, Events, Contact
-- Admin pages: Overview, Orders, Reservations, Menu, Inventory, Staff, Reports, Content
+- Public pages: Home, Menu, About, Reservation, Order Online, Blog, Announcements, Events, Contact (with responsive mobile nav, TR/EN locale switcher)
+- Admin pages: Overview, Orders (search + status filter), Reservations (search + status filter), Menu, Inventory, Staff, Reports, Content (full CRUD on posts/announcements/events)
 - Database tables:
   - `restaurants`
   - `users`
