@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CalendarCheck, Menu as MenuIcon, ShoppingBag } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { CalendarCheck, Menu as MenuIcon, ShoppingBag, X } from "lucide-react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   type Locale,
   formatDateLocalized,
@@ -156,6 +156,15 @@ export function SiteShell({
     .map((part) => part[0])
     .join("");
   const announcement = announcements[0];
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.body.style.overflow = mobileNavOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileNavOpen]);
 
   return (
     <div
@@ -185,7 +194,7 @@ export function SiteShell({
       ) : null}
 
       <header className="luxury-header sticky top-0 z-40">
-        <div className="container-shell grid grid-cols-[1fr_auto] gap-4 py-5 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
+        <div className="container-shell flex items-center justify-between gap-4 py-5 lg:grid lg:grid-cols-[1fr_auto_1fr]">
           <Link href={localeHref("/", locale)} className="flex items-center gap-4">
             <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/18 font-serif text-sm text-[var(--tenant-accent-strong)]">
               {initials}
@@ -200,7 +209,7 @@ export function SiteShell({
             </span>
           </Link>
 
-          <nav className="nav-scrollbar-hidden order-3 col-span-2 flex gap-5 overflow-x-auto pb-1 lg:order-none lg:col-span-1 lg:justify-center lg:pb-0">
+          <nav className="hidden lg:flex lg:justify-center lg:gap-5">
             {navKeys.map(([key, href]) => (
               <NavLink key={href} href={localeHref(href, locale)} rawHref={href}>
                 {copy.shell.nav[key]}
@@ -217,8 +226,42 @@ export function SiteShell({
               <ShoppingBag className="h-4 w-4" />
               {copy.shell.order}
             </Link>
+            <button
+              type="button"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/18 text-white lg:hidden"
+              aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+            >
+              {mobileNavOpen ? <X className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+            </button>
           </div>
         </div>
+
+        {mobileNavOpen ? (
+          <div className="lg:hidden border-t border-white/10 bg-[var(--tenant-bg)]/95 backdrop-blur">
+            <nav className="container-shell flex flex-col gap-1 py-4">
+              {navKeys.map(([key, href]) => (
+                <Link
+                  key={href}
+                  href={localeHref(href, locale)}
+                  className="luxury-nav-link block py-2 text-base"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  {copy.shell.nav[key]}
+                </Link>
+              ))}
+              <Link
+                href={localeHref("/order-online", locale)}
+                className="luxury-button luxury-button-muted mt-3 self-start"
+                onClick={() => setMobileNavOpen(false)}
+              >
+                <ShoppingBag className="h-4 w-4" />
+                {copy.shell.order}
+              </Link>
+            </nav>
+          </div>
+        ) : null}
       </header>
 
       <main>{children}</main>

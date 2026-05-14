@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { updateOrderStatusAction } from "@/actions/admin";
 import { getAdminOrdersData } from "@/lib/data";
 import { requireAdminSession } from "@/lib/auth";
@@ -7,6 +8,8 @@ import { ClipboardList, ShoppingBag } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 const orderStatuses = ["pending", "preparing", "served", "cancelled"];
+const filterOptions = ["all", ...orderStatuses] as const;
+type FilterOption = (typeof filterOptions)[number];
 
 function StatusPill({ status }: { status: string }) {
   const cls = `admin-pill status-${status.toLowerCase().replace(/\s+/g, "-")}`;
@@ -18,8 +21,27 @@ function ServicePill({ type }: { type: string }) {
   return <span className={cls}>{type}</span>;
 }
 
-export default async function AdminOrdersPage() {
+function normalizeFilter(value: string | string[] | undefined): FilterOption {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  return (filterOptions as readonly string[]).includes(candidate ?? "")
+    ? (candidate as FilterOption)
+    : "all";
+}
+
+function normalizeSearch(value: string | string[] | undefined) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw?.trim() ?? "";
+}
+
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; q?: string }>;
+}) {
   const session = await requireAdminSession();
+  const params = await searchParams;
+  const statusFilter = normalizeFilter(params.status);
+  const searchTerm = normalizeSearch(params.q);
   const data = await getAdminOrdersData(session.restaurantId);
 
   if (!data) return null;
@@ -29,6 +51,22 @@ export default async function AdminOrdersPage() {
   ).length;
 
   const servedOrders = data.orders.filter((o) => o.status === "served").length;
+
+  const filteredOrders = data.orders.filter((order) => {
+    if (statusFilter !== "all" && order.status !== statusFilter) {
+      return false;
+    }
+    if (!searchTerm) return true;
+    const haystack = [
+      order.orderNumber,
+      order.customerName,
+      order.customerPhone ?? "",
+      order.customerEmail ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(searchTerm.toLowerCase());
+  });
 
   return (
     <div className="space-y-6">
@@ -62,6 +100,44 @@ export default async function AdminOrdersPage() {
         </div>
       </section>
 
+      <section className="admin-panel p-4">
+        <form className="flex flex-col gap-3 md:flex-row md:items-end" method="get">
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-xs font-semibold" style={{ color: "var(--admin-muted)" }}>
+              Search
+            </span>
+            <input
+              className="field"
+              type="search"
+              name="q"
+              defaultValue={searchTerm}
+              placeholder="Order #, name, phone, email"
+            />
+          </label>
+          <label className="flex flex-col gap-1 md:w-48">
+            <span className="text-xs font-semibold" style={{ color: "var(--admin-muted)" }}>
+              Status
+            </span>
+            <select className="select h-10" name="status" defaultValue={statusFilter}>
+              {filterOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option === "all" ? "All statuses" : option}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex gap-2">
+            <button type="submit" className="admin-action">Apply</button>
+            {statusFilter !== "all" || searchTerm ? (
+              <Link href="/admin/orders" className="admin-action-secondary">Reset</Link>
+            ) : null}
+          </div>
+        </form>
+        <p className="mt-3 text-xs" style={{ color: "var(--admin-muted)" }}>
+          Showing {filteredOrders.length} of {data.orders.length} orders.
+        </p>
+      </section>
+
       <section className="admin-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="admin-table">
@@ -77,7 +153,14 @@ export default async function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {data.orders.map((order) => {
+              {filteredOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="text-center text-sm py-8" style={{ color: "var(--admin-muted)" }}>
+                    No orders match this filter.
+                  </td>
+                </tr>
+              ) : null}
+              {filteredOrders.map((order) => {
                 const items = data.orderItems.filter(
                   (item) => item.orderId === order.id,
                 );
