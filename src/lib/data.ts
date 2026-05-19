@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, asc, desc, eq, lte, gte, sql } from "drizzle-orm";
 import { startOfDay, endOfDay, subDays } from "date-fns";
 import { getDb } from "@/lib/db/client";
@@ -249,7 +250,7 @@ function getFallbackRestaurant(slug: string) {
   return slug === fallbackRestaurant.slug ? fallbackRestaurant : null;
 }
 
-async function getRestaurantRecordBySlug(slug: string) {
+const getRestaurantRecordBySlug = cache(async (slug: string) => {
   if (!isDatabaseConfigured()) {
     return getFallbackRestaurant(slug);
   }
@@ -262,7 +263,7 @@ async function getRestaurantRecordBySlug(slug: string) {
     .limit(1);
 
   return restaurant ?? null;
-}
+});
 
 export async function getRestaurantById(restaurantId: string) {
   if (!isDatabaseConfigured()) {
@@ -283,7 +284,36 @@ export async function getRestaurantBySlug(slug: string) {
   return getRestaurantRecordBySlug(slug);
 }
 
-export async function getPublicSiteData(slug: string) {
+export const getShellData = cache(async (slug: string) => {
+  const restaurant = await getRestaurantRecordBySlug(slug);
+
+  if (!restaurant) {
+    return null;
+  }
+
+  if (!isDatabaseConfigured()) {
+    return {
+      restaurant,
+      announcements: [...fallbackAnnouncements].sort(
+        (left, right) => Number(right.isPinned) - Number(left.isPinned),
+      ),
+    };
+  }
+
+  const db = getDb();
+  const publishedAnnouncements = await db
+    .select()
+    .from(announcements)
+    .where(eq(announcements.restaurantId, restaurant.id))
+    .orderBy(desc(announcements.isPinned), desc(announcements.createdAt));
+
+  return {
+    restaurant,
+    announcements: publishedAnnouncements,
+  };
+});
+
+export const getPublicSiteData = cache(async (slug: string) => {
   const restaurant = await getRestaurantRecordBySlug(slug);
 
   if (!restaurant) {

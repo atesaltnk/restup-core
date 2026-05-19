@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock3, ShoppingBag } from "lucide-react";
+import { ArrowRight, Clock3 } from "lucide-react";
 import { getPublicSiteData } from "@/lib/data";
 import {
   formatDateLocalized,
@@ -13,7 +13,7 @@ import {
 } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -31,11 +31,12 @@ export default async function HomePage({ params, searchParams }: PageProps) {
   }
 
   const { restaurant, featuredItems, latestPosts, events, categories } = siteData;
-  const featuredCategories = categories.filter((category) => category.isFeatured);
+  const featuredCategories = categories.filter((c) => c.isFeatured);
   const leadItem = featuredItems[0];
 
   return (
-    <div className="pb-20">
+    <div>
+      {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <Image
@@ -49,78 +50,72 @@ export default async function HomePage({ params, searchParams }: PageProps) {
           <div className="luxury-overlay absolute inset-0" />
         </div>
 
-        <div className="container-shell luxury-hero relative flex items-center py-16 md:py-20">
-          <div className="max-w-4xl space-y-7">
-            <p className="eyebrow fade-up">{copy.eyebrow}</p>
-            <h1 className="fade-up-delay font-serif text-6xl leading-tight text-white drop-shadow-2xl md:text-8xl">
-              {restaurant.name}
-            </h1>
-            <p className="fade-up-delay-2 max-w-2xl text-base leading-8 text-white/74 md:text-lg">
-              {translateContent(restaurant.description, locale)}{" "}
-              {copy.descriptionSuffix}
-            </p>
-            <div className="fade-up-delay-3 flex flex-wrap gap-3">
-              <Link href={withLocale("/reservation", locale)} className="luxury-button">
-                {copy.primaryCta}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href={withLocale("/menu", locale)}
-                className="luxury-button luxury-button-muted"
-              >
-                {copy.secondaryCta}
-              </Link>
-              <Link
-                href={withLocale("/order-online", locale)}
-                className="luxury-button luxury-button-muted"
-              >
+        <div className="container-shell luxury-hero relative flex flex-col items-center justify-center py-16 text-center">
+          <p className="eyebrow fade-up">{copy.eyebrow}</p>
+          <h1 className="fade-up-delay mt-4 font-serif text-5xl leading-tight text-white drop-shadow md:text-7xl">
+            {restaurant.name}
+          </h1>
+          <p className="fade-up-delay-2 mx-auto mt-5 max-w-xl text-sm leading-7 text-white/72 md:text-base">
+            {translateContent(restaurant.description, locale)}
+          </p>
+          <div className="fade-up-delay-3 mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link href={withLocale("/reservation", locale)} className="luxury-button luxury-button-primary">
+              {copy.primaryCta}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href={withLocale("/menu", locale)} className="luxury-button">
+              {copy.secondaryCta}
+            </Link>
+            {/* order-online butonu şimdilik gizli */}
+            {false && (
+              <Link href={withLocale("/order-online", locale)} className="luxury-button luxury-button-muted">
                 <ShoppingBag className="h-4 w-4" />
                 {publicCopy[locale].shell.order}
               </Link>
-            </div>
+            )}
           </div>
-        </div>
-
-        <div className="container-shell appear relative -mt-12 grid gap-0 border border-white/12 bg-black/70 backdrop-blur md:grid-cols-3">
-          {copy.stats.map(([label, value, statCopy]) => (
-            <div key={label} className="border-b border-white/10 p-5 md:border-b-0 md:border-r last:md:border-r-0">
-              <p className="eyebrow">{label}</p>
-              <p className="mt-3 font-serif text-3xl text-white">{value}</p>
-              <p className="mt-1 text-sm text-white/54">{statCopy}</p>
-            </div>
-          ))}
         </div>
       </section>
 
-      <section className="container-shell grid gap-12 py-24 lg:grid-cols-[0.78fr_1.22fr] lg:items-start">
-        <div className="space-y-5 lg:sticky lg:top-32">
+      {/* Stats */}
+      <div className="border-b border-white/8">
+        <div className="container-shell grid grid-cols-3 divide-x divide-white/8">
+          {copy.stats.map(([label, value, statCopy]) => (
+            <div key={label} className="px-6 py-5 text-center">
+              <p className="eyebrow">{label}</p>
+              <p className="mt-2 font-serif text-2xl text-white">{value}</p>
+              <p className="mt-1 text-xs text-white/48">{statCopy}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Deneyim + Kategoriler */}
+      <section className="container-shell grid gap-10 py-16 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-4 lg:sticky lg:top-28">
           <p className="eyebrow">{copy.experience}</p>
-          <h2 className="font-serif text-5xl leading-tight text-white md:text-6xl">
-            {copy.experienceTitle}
-          </h2>
-          <p className="section-copy">
-            {copy.experienceCopy}
-          </p>
+          <h2 className="section-title text-white">{copy.experienceTitle}</h2>
+          <p className="section-copy">{copy.experienceCopy}</p>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-3">
-          {featuredCategories.slice(0, 3).map((category, index) => (
-            <article key={category.id} className="image-reveal card-hover overflow-hidden border border-white/12 bg-white/[0.025]">
-              <div className="relative h-64">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {featuredCategories.slice(0, 4).map((category, index) => (
+            <article key={category.id} className="public-panel card-hover overflow-hidden">
+              <div className="relative h-44">
                 <Image
                   src={restaurant.gallery[index % restaurant.gallery.length]}
-                  alt={category.name}
+                  alt={translateContent(category.name, locale)}
                   fill
-                  sizes="(min-width: 768px) 33vw, 100vw"
+                  sizes="(min-width: 1024px) 25vw, 50vw"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/16 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
               </div>
-              <div className="space-y-3 p-5">
-                <h3 className="font-serif text-3xl text-white">
+              <div className="p-4">
+                <h3 className="font-serif text-xl text-white">
                   {translateContent(category.name, locale)}
                 </h3>
-                <p className="text-sm leading-7 text-white/62">
+                <p className="mt-1.5 text-xs leading-6 text-white/58">
                   {translateContent(category.description, locale)}
                 </p>
               </div>
@@ -129,56 +124,49 @@ export default async function HomePage({ params, searchParams }: PageProps) {
         </div>
       </section>
 
+      {/* Öne çıkan ürün */}
       {leadItem ? (
-        <section className="border-y border-white/10 bg-white/[0.025]">
-          <div className="container-shell grid gap-10 py-20 lg:grid-cols-[1.04fr_0.96fr] lg:items-center">
-            <div className="image-reveal relative min-h-[460px] overflow-hidden">
+        <section className="border-t border-white/8">
+          <div className="container-shell grid gap-10 py-16 lg:grid-cols-2 lg:items-center">
+            <div className="relative min-h-[380px] overflow-hidden rounded-lg">
               <Image
                 src={leadItem.image}
-                alt={leadItem.name}
+                alt={translateContent(leadItem.name, locale)}
                 fill
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className="object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/68 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
             </div>
-            <div className="space-y-6">
+            <div className="space-y-5">
               <p className="eyebrow">{copy.signatureMenu}</p>
-              <h2 className="font-serif text-5xl leading-tight text-white md:text-6xl">
+              <h2 className="section-title text-white">
                 {translateContent(leadItem.name, locale)}
               </h2>
               <p className="section-copy">
                 {translateContent(leadItem.description, locale)}
               </p>
               <p className="font-mono text-sm text-[var(--tenant-accent-strong)]">
-                {formatCurrency(
-                  leadItem.price,
-                  restaurant.currency,
-                  locale === "tr" ? "tr-TR" : "en-US",
-                )}
+                {formatCurrency(leadItem.price, restaurant.currency, locale === "tr" ? "tr-TR" : "en-US")}
               </p>
               <div className="luxury-rule" />
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {featuredItems.slice(1, 4).map((item) => (
                   <Link
                     key={item.id}
                     href={withLocale("/menu", locale)}
-                    className="group flex items-center justify-between gap-6 border-b border-white/10 pb-4"
+                    className="flex items-center justify-between gap-4 border-b border-white/8 pb-3 text-sm"
                   >
                     <span>
-                      <span className="block font-serif text-2xl text-white group-hover:text-[var(--tenant-accent-strong)]">
+                      <span className="block font-medium text-white/90">
                         {translateContent(item.name, locale)}
                       </span>
-                      <span className="mt-1 block text-sm text-white/50">
-                        {translateContentList(item.tags, locale).join(" / ")}
+                      <span className="mt-0.5 block text-xs text-white/44">
+                        {translateContentList(item.tags, locale).join(" · ")}
                       </span>
                     </span>
-                    <span className="font-mono text-sm text-white/60">
-                      {formatCurrency(
-                        item.price,
-                        restaurant.currency,
-                        locale === "tr" ? "tr-TR" : "en-US",
-                      )}
+                    <span className="font-mono text-xs text-white/55 shrink-0">
+                      {formatCurrency(item.price, restaurant.currency, locale === "tr" ? "tr-TR" : "en-US")}
                     </span>
                   </Link>
                 ))}
@@ -191,89 +179,77 @@ export default async function HomePage({ params, searchParams }: PageProps) {
         </section>
       ) : null}
 
-      <section className="container-shell grid gap-6 py-24 md:grid-cols-3">
-        {restaurant.gallery.map((image, index) => (
-          <div
-            key={image}
-            className="image-reveal relative min-h-[360px] overflow-hidden border border-white/10"
-          >
-            <Image
-              src={image}
-              alt={`${restaurant.name} gallery ${index + 1}`}
-              fill
-              sizes="(min-width: 768px) 33vw, 100vw"
-              className="object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/64 via-black/8 to-transparent" />
-          </div>
-        ))}
+      {/* Galeri */}
+      <section className="border-t border-white/8">
+        <div className="container-shell grid grid-cols-3 gap-3 py-16">
+          {restaurant.gallery.map((image, index) => (
+            <div key={image} className="relative aspect-square overflow-hidden rounded-lg">
+              <Image
+                src={image}
+                alt={`${restaurant.name} ${index + 1}`}
+                fill
+                sizes="(min-width: 768px) 33vw, 50vw"
+                className="luxury-image object-cover"
+              />
+            </div>
+          ))}
+        </div>
       </section>
 
-      <section className="border-y border-white/10 bg-black/22">
-        <div className="container-shell grid gap-12 py-20 lg:grid-cols-[0.9fr_1.1fr]">
+      {/* Etkinlikler + Blog */}
+      <section className="border-t border-white/8">
+        <div className="container-shell grid gap-10 py-16 lg:grid-cols-2">
+          {/* Etkinlikler */}
           <div className="space-y-5">
             <p className="eyebrow">{copy.events}</p>
-            <h2 className="font-serif text-5xl leading-tight text-white md:text-6xl">
-              {copy.eventsTitle}
-            </h2>
-            <p className="section-copy">
-              {copy.eventsCopy}
-            </p>
+            <h2 className="section-title text-white">{copy.eventsTitle}</h2>
+            <div className="space-y-3">
+              {events.slice(0, 2).map((event) => (
+                <Link
+                  key={event.id}
+                  href={withLocale(`/events/${event.slug}`, locale)}
+                  className="public-panel card-hover block p-5"
+                >
+                  <div className="flex items-center gap-2 text-xs text-white/44">
+                    <Clock3 className="h-3.5 w-3.5" />
+                    {formatDateTimeLocalized(event.startsAt, locale)}
+                  </div>
+                  <h3 className="mt-3 font-serif text-2xl text-white leading-snug">
+                    {translateContent(event.title, locale)}
+                  </h3>
+                  <p className="mt-2 text-xs leading-6 text-white/58">
+                    {translateContent(event.excerpt, locale)}
+                  </p>
+                </Link>
+              ))}
+            </div>
           </div>
-          <div className="space-y-4">
-            {events.slice(0, 2).map((event) => (
-              <Link
-                key={event.id}
-                href={withLocale(`/events/${event.slug}`, locale)}
-                className="card-hover block border border-white/12 bg-white/[0.025] p-6"
-              >
-                <div className="flex items-center gap-2 text-xs text-white/44">
-                  <Clock3 className="h-4 w-4" />
-                  {formatDateTimeLocalized(event.startsAt, locale)}
-                </div>
-                <h3 className="mt-4 font-serif text-4xl leading-tight text-white">
-                  {translateContent(event.title, locale)}
-                </h3>
-                <p className="mt-3 text-sm leading-7 text-white/62">
-                  {translateContent(event.excerpt, locale)}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      <section className="container-shell grid gap-10 py-24 lg:grid-cols-[0.92fr_1.08fr]">
-        <div className="space-y-5">
-          <p className="eyebrow">{copy.journal}</p>
-          <h2 className="font-serif text-5xl leading-tight text-white md:text-6xl">
-            {copy.journalTitle}
-          </h2>
-          <Link
-            href={withLocale("/blog", locale)}
-            className="gold-link text-sm font-semibold"
-          >
-            {copy.readJournal}
-          </Link>
-        </div>
-        <div className="grid gap-4">
-          {latestPosts.slice(0, 2).map((post) => (
-            <Link
-              key={post.id}
-              href={withLocale(`/blog/${post.slug}`, locale)}
-              className="card-hover border border-white/12 bg-white/[0.025] p-6"
-            >
-              <p className="eyebrow">
-                {formatDateLocalized(post.publishedAt ?? post.createdAt, locale)}
-              </p>
-              <h3 className="mt-4 font-serif text-4xl leading-tight text-white">
-                {translateContent(post.title, locale)}
-              </h3>
-              <p className="mt-4 text-sm leading-7 text-white/62">
-                {translateContent(post.excerpt, locale)}
-              </p>
+          {/* Blog */}
+          <div className="space-y-5">
+            <p className="eyebrow">{copy.journal}</p>
+            <h2 className="section-title text-white">{copy.journalTitle}</h2>
+            <div className="space-y-3">
+              {latestPosts.slice(0, 2).map((post) => (
+                <Link
+                  key={post.id}
+                  href={withLocale(`/blog/${post.slug}`, locale)}
+                  className="public-panel card-hover block p-5"
+                >
+                  <p className="eyebrow">{formatDateLocalized(post.publishedAt ?? post.createdAt, locale)}</p>
+                  <h3 className="mt-3 font-serif text-2xl text-white leading-snug">
+                    {translateContent(post.title, locale)}
+                  </h3>
+                  <p className="mt-2 text-xs leading-6 text-white/58">
+                    {translateContent(post.excerpt, locale)}
+                  </p>
+                </Link>
+              ))}
+            </div>
+            <Link href={withLocale("/blog", locale)} className="gold-link text-sm font-semibold">
+              {copy.readJournal} →
             </Link>
-          ))}
+          </div>
         </div>
       </section>
     </div>

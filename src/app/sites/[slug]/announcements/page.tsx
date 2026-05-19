@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { getAnnouncementsData } from "@/lib/data";
 import { formatDateLabel } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type PageProps = {
   params: Promise<{ slug: string }>;

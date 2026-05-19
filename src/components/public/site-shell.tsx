@@ -47,7 +47,6 @@ type SiteShellProps = {
 const navKeys = [
   ["home", "/"],
   ["menu", "/menu"],
-  ["order", "/order-online"],
   ["about", "/about"],
   ["events", "/events"],
   ["reservation", "/reservation"],
@@ -173,7 +172,7 @@ export function SiteShell({
     >
       {announcement ? (
         <div className="luxury-topbar">
-          <div className="container-shell flex flex-col gap-2 py-3 text-xs md:flex-row md:items-center md:justify-between">
+          <div className="container-shell flex flex-col gap-2 py-2.5 text-xs md:flex-row md:items-center md:justify-between">
             <p>
               <span className="text-[var(--tenant-accent-strong)]">
                 {translateContent(announcement.title, locale)}
@@ -194,22 +193,22 @@ export function SiteShell({
       ) : null}
 
       <header className="luxury-header sticky top-0 z-40">
-        <div className="container-shell flex items-center justify-between gap-4 py-5 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-          <Link href={localeHref("/", locale)} className="flex items-center gap-4">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/18 font-serif text-sm text-[var(--tenant-accent-strong)]">
+        <div className="container-shell flex items-center justify-between gap-4 py-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          <Link href={localeHref("/", locale)} className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded border border-white/16 font-serif text-sm text-[var(--tenant-accent-strong)]">
               {initials}
             </span>
             <span>
-              <span className="block font-serif text-2xl text-white">
+              <span className="block font-serif text-xl text-white leading-tight">
                 {restaurant.name}
               </span>
-              <span className="block text-xs text-white/45">
+              <span className="block text-[0.68rem] text-white/38 leading-tight mt-0.5">
                 {copy.shell.subtitle}
               </span>
             </span>
           </Link>
 
-          <nav className="hidden lg:flex lg:justify-center lg:gap-5">
+          <nav className="hidden lg:flex lg:justify-center lg:gap-6">
             {navKeys.map(([key, href]) => (
               <NavLink key={href} href={localeHref(href, locale)} rawHref={href}>
                 {copy.shell.nav[key]}
@@ -219,16 +218,26 @@ export function SiteShell({
 
           <div className="flex items-center justify-end gap-3">
             <LanguageSwitcher locale={locale} />
+            {/* order-online butonu şimdilik gizli */}
+            {false && (
+              <Link
+                href={localeHref("/order-online", locale)}
+                className="luxury-button luxury-button-muted hidden lg:inline-flex"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                {copy.shell.order}
+              </Link>
+            )}
             <Link
-              href={localeHref("/order-online", locale)}
-              className="luxury-button luxury-button-muted hidden lg:inline-flex"
+              href={localeHref("/reservation", locale)}
+              className="luxury-button luxury-button-primary hidden lg:inline-flex"
             >
-              <ShoppingBag className="h-4 w-4" />
-              {copy.shell.order}
+              <CalendarCheck className="h-4 w-4" />
+              {copy.shell.reserveTable}
             </Link>
             <button
               type="button"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/18 text-white lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded border border-white/18 text-white lg:hidden"
               aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileNavOpen}
               onClick={() => setMobileNavOpen((prev) => !prev)}
@@ -239,7 +248,7 @@ export function SiteShell({
         </div>
 
         {mobileNavOpen ? (
-          <div className="lg:hidden border-t border-white/10 bg-[var(--tenant-bg)]/95 backdrop-blur">
+          <div className="lg:hidden border-t border-white/10 bg-[var(--tenant-bg)]">
             <nav className="container-shell flex flex-col gap-1 py-4">
               {navKeys.map(([key, href]) => (
                 <Link
@@ -251,13 +260,24 @@ export function SiteShell({
                   {copy.shell.nav[key]}
                 </Link>
               ))}
+              {/* order-online mobil linki şimdilik gizli */}
+              {false && (
+                <Link
+                  href={localeHref("/order-online", locale)}
+                  className="luxury-button luxury-button-muted mt-3 self-start"
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  {copy.shell.order}
+                </Link>
+              )}
               <Link
-                href={localeHref("/order-online", locale)}
-                className="luxury-button luxury-button-muted mt-3 self-start"
+                href={localeHref("/reservation", locale)}
+                className="luxury-button luxury-button-primary mt-3 self-start"
                 onClick={() => setMobileNavOpen(false)}
               >
-                <ShoppingBag className="h-4 w-4" />
-                {copy.shell.order}
+                <CalendarCheck className="h-4 w-4" />
+                {copy.shell.reserveTable}
               </Link>
             </nav>
           </div>
@@ -266,56 +286,41 @@ export function SiteShell({
 
       <main>{children}</main>
 
-      <footer className="border-t border-white/10 bg-black/36">
-        <div className="container-shell py-16">
-          <div className="grid gap-12 lg:grid-cols-[1.2fr_0.8fr_0.8fr]">
-            <div className="space-y-5">
-              <p className="eyebrow">{copy.shell.signature}</p>
-              <h2 className="font-serif text-5xl leading-tight text-white">
-                {restaurant.name}
-              </h2>
-              <p className="max-w-xl text-sm leading-7 text-white/64">
-                {translateContent(restaurant.tagline, locale)} {copy.shell.footerCopy}
+      <footer className="border-t border-white/10">
+        <div className="container-shell py-12">
+          <div className="grid gap-8 lg:grid-cols-3">
+            <div className="space-y-4">
+              <h2 className="font-serif text-3xl text-white">{restaurant.name}</h2>
+              <p className="text-sm leading-7 text-white/58">
+                {translateContent(restaurant.tagline, locale)}
               </p>
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href={localeHref("/reservation", locale)}
-                  className="luxury-button"
-                >
-                  <CalendarCheck className="h-4 w-4" />
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Link href={localeHref("/reservation", locale)} className="luxury-button luxury-button-primary">
+                  <CalendarCheck className="h-3.5 w-3.5" />
                   {copy.shell.reserveTable}
                 </Link>
-                <Link
-                  href={localeHref("/menu", locale)}
-                  className="luxury-button luxury-button-muted"
-                >
-                  <MenuIcon className="h-4 w-4" />
+                <Link href={localeHref("/menu", locale)} className="luxury-button luxury-button-muted">
                   {copy.shell.reviewMenu}
                 </Link>
               </div>
             </div>
 
-            <div className="space-y-4 text-sm leading-7 text-white/66">
+            <div className="space-y-3 text-sm text-white/60">
               <p className="eyebrow">{copy.shell.address}</p>
-              <p>{restaurant.address}</p>
+              <p className="leading-6">{restaurant.address}</p>
               <p>{restaurant.phone}</p>
               <p>{restaurant.email}</p>
             </div>
 
-            <div className="space-y-4 text-sm text-white/66">
+            <div className="space-y-3 text-sm text-white/60">
               <p className="eyebrow">{copy.shell.hours}</p>
               {restaurant.hours.map((entry) => (
-                <div
-                  key={entry.day}
-                  className="flex items-center justify-between gap-4 border-b border-white/8 pb-2"
-                >
+                <div key={entry.day} className="flex items-center justify-between gap-4 border-b border-white/6 pb-1.5">
                   <span>{translateContent(entry.day, locale)}</span>
-                  <span>
-                    {entry.open} - {entry.close}
-                  </span>
+                  <span className="font-mono text-xs">{entry.open} – {entry.close}</span>
                 </div>
               ))}
-              <p className="pt-2 text-xs text-white/38">
+              <p className="pt-1 text-xs text-white/30">
                 {copy.shell.updated} {formatDateLocalized(new Date(), locale)}
               </p>
             </div>

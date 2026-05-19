@@ -1,11 +1,9 @@
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { SiteShell } from "@/components/public/site-shell";
-import { getPublicSiteData } from "@/lib/data";
-import { normalizeLocale } from "@/lib/i18n";
+import { getShellData } from "@/lib/data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type PublicLayoutProps = {
   children: ReactNode;
@@ -17,9 +15,8 @@ export default async function PublicLayout({
   params,
 }: PublicLayoutProps) {
   const { slug } = await params;
-  const requestHeaders = await headers();
-  const locale = normalizeLocale(requestHeaders.get("x-restup-locale"));
-  const siteData = await getPublicSiteData(slug);
+  const locale = "tr";
+  const siteData = await getShellData(slug);
 
   if (!siteData) {
     notFound();
