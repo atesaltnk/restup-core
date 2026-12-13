@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Rest-Up Core — MULTI-TENANT RESTAURANT PLATFORM">
+<defs><radialGradient id="light" cx="79%" cy="50%" r="48%"><stop stop-color="#fc8753" stop-opacity=".22"/><stop offset="1" stop-color="#fc8753" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="360" rx="24" fill="#0c1019"/><rect width="1200" height="360" rx="24" fill="url(#light)"/>
+<path stroke="#fc8753" stroke-width="7" d="M70 85h72"/>
+<text x="65" y="202" font-family="Arial, sans-serif" font-weight="700" font-size="86" letter-spacing="-2" fill="#fafafa">Rest-Up Core</text>
+<text x="70" y="269" font-family="monospace" font-size="21" letter-spacing="2" fill="#fc8753">MULTI-TENANT RESTAURANT PLATFORM</text>
+<g transform="translate(948 180)" color="#fc8753" stroke="#fc8753" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none"><ellipse cy="-51" rx="150" ry="65"/><ellipse cy="-17" rx="150" ry="65"/><ellipse cy="17" rx="150" ry="65"/><ellipse cy="51" rx="150" ry="65"/><ellipse cy="-51" rx="108" ry="42"/></g></svg>
