@@ -1,3 +1,5 @@
+![Rest-Up Core — MULTI-TENANT RESTAURANT PLATFORM — fc8753](.github/readme-cover.svg)
+
 # Rest-Up
 
 Rest-Up is a production-oriented multi-tenant restaurant platform built with Next.js, PostgreSQL, and Neon-ready infrastructure.
