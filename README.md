@@ -1,4 +1,4 @@
-![Rest-Up Core — MULTI-TENANT RESTAURANT PLATFORM — fc8753](.github/readme-cover.svg)
+![Rest-Up Core — MULTI-TENANT RESTAURANT PLATFORM — fc8753](.github/readme-cover.png)
 
 # Rest-Up
 
